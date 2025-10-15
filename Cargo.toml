@@ -44,7 +44,7 @@ wit-parser = { workspace = true }
 wit-component = { workspace = true }
 
 [features]
-default = ["wit", "registry"]
+default = ["wit"]
 wat = ["wac-resolver/wat"]
 wit = ["wac-resolver/wit"]
 registry = [
