@@ -9,6 +9,7 @@ use wac_types::BorrowedPackageKey;
 pub struct FileSystemPackageResolver {
     root: PathBuf,
     overrides: HashMap<String, PathBuf>,
+    wit: PathBuf,
     error_on_unknown: bool,
 }
 
@@ -17,11 +18,13 @@ impl FileSystemPackageResolver {
     pub fn new(
         root: impl Into<PathBuf>,
         overrides: HashMap<String, PathBuf>,
+        wit: impl Into<PathBuf>,
         error_on_unknown: bool,
     ) -> Self {
         Self {
             root: root.into(),
             overrides,
+            wit: wit.into(),
             error_on_unknown,
         }
     }
@@ -95,9 +98,40 @@ impl FileSystemPackageResolver {
                     let (pkg, _) = resolve.push_dir(&path).map_err(pkg_res_failure)?;
                     Some(pkg)
                 } else if path.extension().and_then(std::ffi::OsStr::to_str) == Some("wit") {
+                    log::debug!(
+                        "loading WIT package from file `{path}`",
+                        path = path.display()
+                    );
+
                     let pkg = resolve.push_file(&path).map_err(pkg_res_failure)?;
                     Some(pkg)
+                } else if self.wit.is_dir() {
+                    log::debug!(
+                        "loading WIT directory `{path}`",
+                        path = path.display()
+                    );
+
+                    resolve.push_dir(&self.wit).map_err(pkg_res_failure)?;
+
+                    let Some((namespace, name)) = key.name.split_once(':') else {
+                        return Err(Error::InvalidPackageName {
+                            name: key.name.to_string(),
+                            span: *span,
+                        });
+                    };
+                    let package_name = wit_parser::PackageName {
+                        namespace: namespace.to_owned(),
+                        name: name.to_owned(),
+                        version: key.version.cloned(),
+                    };
+                    if let Some(pkg) = resolve.package_names.get(&package_name) {
+                        Some(pkg.clone())
+                    } else {
+                        None
+                    }
                 } else {
+                    log::debug!("ignoring path `{path}`?!", path = path.display());
+
                     None
                 };
                 if let Some(pkg) = pkg {
@@ -171,7 +205,7 @@ impl FileSystemPackageResolver {
 
 impl Default for FileSystemPackageResolver {
     fn default() -> Self {
-        Self::new("deps", Default::default(), true)
+        Self::new("deps", Default::default(), "wit", true)
     }
 }
 

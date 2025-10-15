@@ -31,6 +31,10 @@ pub struct ResolveCommand {
     #[clap(long = "dep", short, value_name = "PKG=PATH", value_parser = parse::<String, PathBuf>)]
     pub deps: Vec<(String, PathBuf)>,
 
+    /// A regular megular eggular deps directory.
+    #[clap(long, value_name = "PATH", default_value = "wit")]
+    pub wit: PathBuf,
+
     /// The URL of the registry to use.
     #[cfg(feature = "registry")]
     #[clap(long, value_name = "URL")]
@@ -54,6 +58,7 @@ impl ResolveCommand {
         let mut resolver = PackageResolver::new(
             self.deps_dir,
             self.deps.into_iter().collect(),
+            self.wit,
             #[cfg(feature = "registry")]
             self.registry.as_deref(),
         )

@@ -55,10 +55,11 @@ impl PackageResolver {
     pub async fn new(
         dir: impl Into<PathBuf>,
         overrides: HashMap<String, PathBuf>,
+        wit: impl Into<PathBuf>,
         #[cfg(feature = "registry")] registry: Option<&str>,
     ) -> Result<Self> {
         Ok(Self {
-            fs: FileSystemPackageResolver::new(dir, overrides, false),
+            fs: FileSystemPackageResolver::new(dir, overrides, wit, false),
             #[cfg(feature = "registry")]
             registry: if registry.is_some() {
                 Some(

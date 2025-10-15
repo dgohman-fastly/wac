@@ -37,6 +37,10 @@ pub struct ComposeCommand {
     #[clap(long = "dep", short, value_name = "PKG=PATH", value_parser = parse::<String, PathBuf>)]
     pub deps: Vec<(String, PathBuf)>,
 
+    /// A regular megular eggular deps directory.
+    #[clap(long, value_name = "PATH", default_value = "wit")]
+    pub wit: PathBuf,
+
     /// Whether to skip validation of the composed WebAssembly component.
     #[clap(long)]
     pub no_validate: bool,
@@ -82,6 +86,7 @@ impl ComposeCommand {
         let mut resolver = PackageResolver::new(
             self.deps_dir,
             self.deps.into_iter().collect(),
+            self.wit,
             #[cfg(feature = "registry")]
             self.registry.as_deref(),
         )
