@@ -33,11 +33,11 @@ impl FileSystemPackageResolver {
     ) -> Result<IndexMap<BorrowedPackageKey<'a>, Vec<u8>>, Error> {
         let mut packages = IndexMap::new();
         for (key, span) in keys.iter() {
-            let path = match self.overrides.get(key.name) {
-                Some(path) if key.version.is_none() => {
-                    if !path.is_file() {
+            let path = match self.overrides.get(&key.to_string()) {
+                Some(path) => {
+                    if !path.exists() {
                         return Err(Error::PackageResolutionFailure {
-                            name: key.name.to_string(),
+                            name: key.to_string(),
                             span: *span,
                             source: anyhow!(
                                 "local path `{path}` for package `{name}` does not exist",
